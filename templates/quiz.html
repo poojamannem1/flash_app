@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Quiz - Round {{ level+1 }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #a8edea, #fed6e3);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+    }
+    
+    .container {
+        background: #d0f3f1; /* soft bright yellow */
+        padding: 40px 60px;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        text-align: center;
+        width: 500px;
+        max-width: 90%;
+    }
+    
+    h1 {
+        font-size: 36px;
+        margin-bottom: 20px;
+    }
+    
+    #question-text {
+        font-size: 28px;
+        margin: 20px 0;
+    }
+    
+    #answer {
+        padding: 12px;
+        font-size: 20px;
+        width: 100px;
+        text-align: center;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+    }
+    
+    #submit {
+        padding: 12px 20px;
+        font-size: 20px;
+        border-radius: 8px;
+        border: none;
+        background-color: #4caf50;
+        color: white;
+        cursor: pointer;
+        margin-left: 10px;
+    }
+    
+    #submit:hover {
+        background-color: #45a049;
+    }
+    
+    #feedback {
+        font-weight: bold;
+        font-size: 22px;
+        margin-top: 15px;
+    }
+    
+    button {
+        padding: 12px 24px;
+        font-size: 20px;
+        border-radius: 10px;
+        border: none;
+        cursor: pointer;
+        background-color: #aed5f4;
+        color: white;
+        margin-top: 20px;
+    }
+    
+    button:hover {
+        background-color: #1976d2;
+    }
+    
+    .timer {
+        font-weight: bold;
+        color: #ff5722;
+        font-size: 22px;
+        margin-bottom: 10px;
+    }
+    </style>
+    
+</head>
+<body>
+<div class="container">
+  <h1>Round {{ level+1 }}</h1>
+  <p>Question <span id="question-num">1</span> / 10</p>
+  <p class="timer">⏱ Time: <span id="time">0</span> sec</p>
+
+  <div id="question-box">
+    <h2 id="question-text"></h2>
+    <input type="text" id="answer" placeholder="Your answer" autofocus>
+    <button id="submit">Submit</button>
+    <p id="feedback"></p>
+  </div>
+
+  <br>
+  <a href="{{ url_for('index') }}"><button>🏠 Back to Start</button></a>
+</div>
+
+<script>
+const questions = JSON.parse('{{ questions|tojson|safe }}');
+
+let current = 0;
+const total = questions.length;
+
+// Timer
+const startTime = Date.now();
+const timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startTime)/1000);
+    document.getElementById("time").textContent = elapsed;
+}, 500);
+
+// Load question
+function loadQuestion(){
+    const q = questions[current];
+    let questionText = "";
+    if(q.op === "/"){
+        questionText = `${q.a} ÷ ${q.b} = ?`; // nice symbol
+    } else {
+        questionText = `${q.a} ${q.op} ${q.b} = ?`;
+    }
+    document.getElementById("question-text").textContent = questionText;
+    document.getElementById("question-num").textContent = current + 1;
+    document.getElementById("answer").value = "";
+    document.getElementById("answer").focus();
+    document.getElementById("feedback").textContent = "";
+}
+
+loadQuestion();
+
+// Submit answer
+document.getElementById("submit").addEventListener("click", async function(){
+    const answer = document.getElementById("answer").value;
+    if(answer.trim() === "") return;
+
+    const response = await fetch("/check_answer_ajax", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({answer})
+    });
+    const data = await response.json();
+
+    const feedback = document.getElementById("feedback");
+    if(data.correct){
+        feedback.textContent = "✅ Correct!";
+        feedback.style.color = "green";
+    } else {
+        feedback.textContent = `❌ Wrong! Correct: ${data.correct_answer}`;
+        feedback.style.color = "red";
+    }
+
+    current++;
+    if(current >= total){
+        clearInterval(timerInterval);
+        setTimeout(()=>{ window.location.href="/result"; }, 1000);
+    } else {
+        setTimeout(loadQuestion, 800); // next question
+    }
+});
+</script>
+</body>
+</html>

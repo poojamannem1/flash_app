@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Math Flash Fun!</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <h1>🎯 Math Flash Challenge</h1>
+    <p>Choose your starting level!</p>
+    <a href="{{ url_for('start', level=0) }}"><button>Start Level 1</button></a>
+  </div>
+</body>
+</html>
